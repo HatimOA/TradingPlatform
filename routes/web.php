@@ -1,12 +1,11 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-
-use App\Services\WebScrapingService;
-
-use App\Http\Controllers\TradingController;
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\MarketController;
-
+use App\Http\Controllers\TradingController;
+use App\Http\Controllers\WalletController;
+use App\Services\WebScrapingService;
+use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
@@ -17,6 +16,24 @@ use App\Http\Controllers\MarketController;
 Route::get('/', [TradingController::class, 'dashboard'])
     ->name('trading.dashboard');
 
+Route::middleware('guest')->group(function () {
+    Route::get('/register', [AuthController::class, 'showRegister'])
+        ->name('register');
+    Route::post('/register', [AuthController::class, 'register'])
+        ->name('register.store');
+    Route::get('/login', [AuthController::class, 'showLogin'])
+        ->name('login');
+    Route::post('/login', [AuthController::class, 'login'])
+        ->middleware('throttle:6,1')
+        ->name('login.store');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('/wallet', [WalletController::class, 'show'])
+        ->name('wallet.show');
+    Route::post('/logout', [AuthController::class, 'logout'])
+        ->name('logout');
+});
 
 /*
 |--------------------------------------------------------------------------
@@ -28,7 +45,6 @@ Route::get('/', [TradingController::class, 'dashboard'])
 Route::get('/market/assets', [MarketController::class, 'index'])
     ->name('market.assets');
 
-
 // Retrieve candlestick data from external API
 Route::get('/market/klines', [MarketController::class, 'klines'])
     ->name('market.klines');
@@ -39,7 +55,6 @@ Route::get('/market/price', [MarketController::class, 'price'])
 Route::post('/market/scrape', [MarketController::class, 'scrape'])
     ->name('market.scrape');
 
-
 /*
 |--------------------------------------------------------------------------
 | TRADING ORDERS ROUTES
@@ -48,8 +63,8 @@ Route::post('/market/scrape', [MarketController::class, 'scrape'])
 
 // Create a buy or sell order
 Route::post('/trading/orders', [TradingController::class, 'storeOrder'])
+    ->middleware('auth')
     ->name('trading.orders.store');
-
 
 /*
 |--------------------------------------------------------------------------
@@ -116,7 +131,6 @@ Route::get('/test-curl', function () {
     return response()->json($result);
 
 });
-
 
 /*
 |--------------------------------------------------------------------------

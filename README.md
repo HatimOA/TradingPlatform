@@ -57,3 +57,41 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+## Run with Docker
+
+Docker Desktop is required. The Compose setup runs the Laravel app, its scheduled
+market-data task, and a private MySQL database.
+
+If you do not already have a local `.env`, create one and generate the app key:
+
+```powershell
+Copy-Item .env.example .env
+php artisan key:generate
+```
+
+Then build and start the containers, apply database migrations, and open the app:
+
+```powershell
+docker compose up --build -d
+docker compose exec app php artisan migrate --force
+```
+
+Open [http://localhost:8000](http://localhost:8000). Compose uses its own MySQL
+container and persistent volumes; it does not connect to a MySQL server running
+on the host. Do not use the example database passwords for a public deployment.
+Set `APP_KEY`, database credentials, and other secrets through the hosting
+provider's environment settings, and set `APP_ENV=production` and
+`APP_DEBUG=false`. Back up the database volume before removing it.
+
+Build just the deployable application image with:
+
+```powershell
+docker build -t trading-platform .
+```
+
+Vercel is not the simplest fit for this Laravel app: it is designed around
+serverless functions, while this app needs a persistent PHP web process, MySQL,
+and a scheduled task. A Docker-capable host such as Railway or a VPS running
+Docker is a more direct deployment path. Keep MySQL as a managed or separately
+hosted database for production.

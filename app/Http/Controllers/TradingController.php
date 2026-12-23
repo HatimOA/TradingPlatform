@@ -14,13 +14,16 @@ class TradingController extends Controller
         $assets = Asset::with([
             'prices' => fn ($query) => $query
                 ->latest('captured_at')
-                ->limit(1)
+                ->limit(1),
         ])->where('is_active', true)->get();
 
-        $orders = Order::with('asset')
-            ->latest()
-            ->limit(10)
-            ->get();
+        $orders = auth()->check()
+            ? Order::with('asset')
+                ->where('user_id', auth()->id())
+                ->latest()
+                ->limit(10)
+                ->get()
+            : collect();
 
         return view('trading.dashboard', compact(
             'assets',

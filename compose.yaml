@@ -1,0 +1,62 @@
+x-app-environment: &app-environment
+  APP_ENV: local
+  APP_DEBUG: "true"
+  DB_CONNECTION: mysql
+  DB_HOST: db
+  DB_PORT: 3306
+  DB_DATABASE: trading_platform
+  DB_USERNAME: trading
+  DB_PASSWORD: ${MYSQL_PASSWORD:-trading-local-password}
+  CACHE_STORE: file
+  SESSION_DRIVER: file
+  QUEUE_CONNECTION: sync
+
+services:
+  app:
+    build:
+      context: .
+    env_file:
+      - .env
+    environment: *app-environment
+    ports:
+      - "8000:80"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - laravel_storage:/var/www/html/storage
+    restart: unless-stopped
+
+  scheduler:
+    build:
+      context: .
+    command: ["php", "artisan", "schedule:work"]
+    env_file:
+      - .env
+    environment: *app-environment
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - laravel_storage:/var/www/html/storage
+    restart: unless-stopped
+
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: trading_platform
+      MYSQL_USER: trading
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-trading-local-password}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-trading-local-root-password}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$${MYSQL_ROOT_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  laravel_storage:
+  mysql_data:

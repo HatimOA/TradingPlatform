@@ -36,6 +36,25 @@
             margin: 0;
         }
 
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .header-actions a {
+            color: #38bdf8;
+        }
+
+        .header-actions button {
+            padding: 8px 12px;
+            border: 1px solid #475569;
+            border-radius: 5px;
+            background: #172235;
+            color: #e2e8f0;
+            cursor: pointer;
+        }
+
         .status {
             color: #22c55e;
             font-size: 13px;
@@ -166,7 +185,19 @@
 
 <header>
     <h2>TradingPlatform</h2>
-    <span class="status">● Binance Market Connected</span>
+    <div class="header-actions">
+        @auth
+            <a href="{{ route('wallet.show') }}">My wallet</a>
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button type="submit">Sign out</button>
+            </form>
+        @else
+            <a href="{{ route('login') }}">Sign in</a>
+            <a href="{{ route('register') }}">Create account</a>
+        @endauth
+        <span class="status">● Binance Market Connected</span>
+    </div>
 </header>
 
 <div class="container">

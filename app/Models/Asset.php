@@ -14,7 +14,7 @@ class Asset extends Model
         'sector',
         'is_active',
     ];
-
+    
     protected function casts(): array
     {
         return [
