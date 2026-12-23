@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Asset;
+use App\Models\Order;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -126,10 +127,56 @@ class PrivateWalletTest extends TestCase
             ->post(route('trading.orders.store'), $orderData)
             ->assertRedirect(route('trading.dashboard'));
 
+        $this->post(route('trading.orders.store'), [
+            ...$orderData,
+            'type' => 'sell',
+        ])->assertRedirect(route('trading.dashboard'));
+
         $this->assertDatabaseHas('orders', [
             'user_id' => $client->id,
             'asset_id' => $asset->id,
             'quantity' => '1.1111',
+            'type' => 'buy',
         ]);
+        $this->assertDatabaseHas('orders', [
+            'user_id' => $client->id,
+            'asset_id' => $asset->id,
+            'quantity' => '1.1111',
+            'type' => 'sell',
+        ]);
+    }
+
+    public function test_order_history_only_displays_the_signed_in_clients_orders(): void
+    {
+        $asset = Asset::create([
+            'symbol' => 'TEST',
+            'name' => 'Test Asset',
+        ]);
+        $client = User::factory()->create();
+        $otherClient = User::factory()->create();
+
+        Order::create([
+            'user_id' => $client->id,
+            'asset_id' => $asset->id,
+            'type' => 'buy',
+            'quantity' => 1.1111,
+            'price' => 10,
+        ]);
+        Order::create([
+            'user_id' => $otherClient->id,
+            'asset_id' => $asset->id,
+            'type' => 'sell',
+            'quantity' => 8.8888,
+            'price' => 20,
+        ]);
+
+        $this->actingAs($client)
+            ->get(route('trading.dashboard'))
+            ->assertOk()
+            ->assertSee('Place an order')
+            ->assertSee('value="buy"', false)
+            ->assertSee('value="sell"', false)
+            ->assertSee('1.1111')
+            ->assertDontSee('>8.8888<', false);
     }
 }

@@ -103,6 +103,94 @@
             margin-top: 25px;
         }
 
+        .trade-layout {
+            display: grid;
+            grid-template-columns: minmax(260px, 1fr) minmax(0, 1.5fr);
+            gap: 20px;
+            margin-top: 25px;
+        }
+
+        .trade-form label {
+            display: block;
+            margin: 16px 0 6px;
+        }
+
+        .trade-form input,
+        .trade-form select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #475569;
+            border-radius: 5px;
+            background: #0b1120;
+            color: #e2e8f0;
+        }
+
+        .order-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .order-actions button {
+            flex: 1;
+            padding: 11px;
+            border: 0;
+            border-radius: 5px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .buy-button {
+            background: #15803d;
+        }
+
+        .sell-button {
+            background: #b91c1c;
+        }
+
+        .notice {
+            margin-top: 16px;
+            color: #fbbf24;
+            font-size: 13px;
+        }
+
+        .feedback {
+            margin: 12px 0;
+            padding: 10px;
+            border-radius: 5px;
+        }
+
+        .feedback-success {
+            background: #14532d;
+            color: #bbf7d0;
+        }
+
+        .feedback-error {
+            background: #7f1d1d;
+            color: #fecaca;
+        }
+
+        .orders-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        .orders-table th,
+        .orders-table td {
+            padding: 10px 8px;
+            border-bottom: 1px solid #263247;
+        }
+
+        .buy-text {
+            color: #4ade80;
+        }
+
+        .sell-text {
+            color: #f87171;
+        }
+
         .chart-header {
             display: flex;
             justify-content: space-between;
@@ -161,6 +249,10 @@
             }
 
             .main-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .trade-layout {
                 grid-template-columns: 1fr;
             }
         }
@@ -288,6 +380,117 @@
 
     </div>
 
+    <div class="trade-layout">
+        <section class="card" aria-labelledby="order-form-title">
+            <h2 id="order-form-title">Place an order</h2>
+
+            @if (session('success'))
+                <p class="feedback feedback-success" role="status">{{ session('success') }}</p>
+            @endif
+
+            @if ($errors->any())
+                <div class="feedback feedback-error" role="alert">
+                    <ul>
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            @auth
+                @if ($assets->isEmpty())
+                    <p class="muted">No active assets are available for trading yet.</p>
+                @else
+                    <form class="trade-form" method="POST" action="{{ route('trading.orders.store') }}">
+                        @csrf
+                        <label for="trade-asset">Asset</label>
+                        <select id="trade-asset" name="asset_id" required>
+                            @foreach ($assets as $asset)
+                                <option
+                                    value="{{ $asset->id }}"
+                                    data-price="{{ $asset->prices->first()?->price }}"
+                                    @selected(old('asset_id', $assets->first()->id) == $asset->id)
+                                >
+                                    {{ $asset->symbol }} — {{ $asset->name }}
+                                </option>
+                            @endforeach
+                        </select>
+
+                        <label for="order-quantity">Quantity</label>
+                        <input
+                            id="order-quantity"
+                            name="quantity"
+                            type="number"
+                            min="0.0001"
+                            max="99999999999.9999"
+                            step="0.0001"
+                            value="{{ old('quantity') }}"
+                            required
+                        >
+
+                        <label for="order-price">Limit price per asset</label>
+                        <input
+                            id="order-price"
+                            name="price"
+                            type="number"
+                            min="0.0001"
+                            max="99999999999.9999"
+                            step="0.0001"
+                            value="{{ old('price') }}"
+                            required
+                        >
+                        <p class="muted">The latest stored asset price is filled in when available. You can change it before submitting.</p>
+
+                        <div class="order-actions">
+                            <button class="buy-button" type="submit" name="type" value="buy">Buy</button>
+                            <button class="sell-button" type="submit" name="type" value="sell">Sell</button>
+                        </div>
+                    </form>
+                @endif
+            @else
+                <p class="muted">Sign in to place a buy or sell order.</p>
+                <p><a href="{{ route('login') }}">Sign in</a> or <a href="{{ route('register') }}">create an account</a>.</p>
+            @endauth
+
+            <p class="notice">Orders are saved as pending requests. They do not execute trades or move wallet funds.</p>
+        </section>
+
+        @auth
+            <section class="card" aria-labelledby="recent-orders-title">
+                <h2 id="recent-orders-title">Your recent orders</h2>
+                @if ($orders->isEmpty())
+                    <p class="muted">You have not placed any orders yet.</p>
+                @else
+                    <div style="overflow-x: auto">
+                        <table class="orders-table">
+                            <thead>
+                                <tr>
+                                    <th>Asset</th>
+                                    <th>Side</th>
+                                    <th>Quantity</th>
+                                    <th>Limit price</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($orders as $order)
+                                    <tr>
+                                        <td>{{ $order->asset->symbol }}</td>
+                                        <td class="{{ $order->type }}-text">{{ strtoupper($order->type) }}</td>
+                                        <td>{{ $order->quantity }}</td>
+                                        <td>{{ $order->price }}</td>
+                                        <td>{{ ucfirst($order->status) }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </section>
+        @endauth
+    </div>
+
 </div>
 
 <script>
@@ -302,6 +505,26 @@
     let currentInterval = '1h';
 
     const chartElement = document.getElementById('chart');
+    const tradeAssetSelect = document.getElementById('trade-asset');
+    const orderPriceInput = document.getElementById('order-price');
+
+    function fillLatestOrderPrice() {
+        const latestPrice = tradeAssetSelect?.selectedOptions[0]?.dataset.price;
+
+        if (latestPrice && orderPriceInput && !orderPriceInput.value) {
+            orderPriceInput.value = Number(latestPrice).toFixed(4);
+        }
+    }
+
+    tradeAssetSelect?.addEventListener('change', () => {
+        const latestPrice = tradeAssetSelect.selectedOptions[0]?.dataset.price;
+
+        if (latestPrice && orderPriceInput) {
+            orderPriceInput.value = Number(latestPrice).toFixed(4);
+        }
+    });
+
+    fillLatestOrderPrice();
 
     const chart = LightweightCharts.createChart(chartElement, {
         width: chartElement.clientWidth,

@@ -38,8 +38,8 @@ class TradingController extends Controller
         $data = $request->validate([
             'asset_id' => ['required', 'exists:assets,id'],
             'type' => ['required', 'in:buy,sell'],
-            'quantity' => ['required', 'numeric', 'gt:0'],
-            'price' => ['required', 'numeric', 'gt:0'],
+            'quantity' => ['required', 'numeric', 'gt:0', 'decimal:0,4', 'max:99999999999.9999'],
+            'price' => ['required', 'numeric', 'gt:0', 'decimal:0,4', 'max:99999999999.9999'],
         ]);
 
         $order = $trading->createOrder($data);
