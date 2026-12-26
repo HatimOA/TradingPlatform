@@ -90,8 +90,37 @@ Build just the deployable application image with:
 docker build -t trading-platform .
 ```
 
-Vercel is not the simplest fit for this Laravel app: it is designed around
-serverless functions, while this app needs a persistent PHP web process, MySQL,
-and a scheduled task. A Docker-capable host such as Railway or a VPS running
-Docker is a more direct deployment path. Keep MySQL as a managed or separately
-hosted database for production.
+## Deploy to Vercel
+
+Vercel serves this Laravel application as a container, not as a static Vite
+site. The Vercel-specific `Dockerfile.vercel` builds the frontend assets and
+runs Laravel with FrankenPHP; `vercel.json` routes requests to that container.
+The regular `Dockerfile` remains available for the Docker Compose setup above.
+
+When importing the repository, use its root as the Vercel project root and
+select the **Container** framework preset if it is not detected automatically.
+Do not configure `dist` as the output directory; this application is not a
+static-site build.
+
+Set these environment variables in Vercel for each deployment environment:
+
+- `APP_KEY`: generate once with `php artisan key:generate --show` and keep the
+  value stable for that environment.
+- `APP_URL`: the deployed application URL.
+- `DB_CONNECTION=mysql`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`,
+  and `DB_PASSWORD`: credentials for an externally hosted MySQL database.
+- `APP_ENV=production` and `APP_DEBUG=false`.
+
+The container uses cookie-backed sessions and in-memory cache by default so it
+does not depend on instance-local persistent files. Laravel's local filesystem
+is also ephemeral on Vercel; use external storage for any files that must
+persist. Run database migrations as a separate deployment step after setting
+the database environment variables in the release/CI environment:
+
+```powershell
+php artisan migrate --force
+```
+
+Vercel does not keep a Laravel scheduler or queue worker running in the
+background. Configure scheduled work with Vercel Cron and use a separate
+worker/queue service if the application needs asynchronous jobs.
